@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard · Alexis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0d10;--bg2:#13151a;--bg3:#1a1d24;--bg4:#20242e;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.11);
+  --text:#dde1ea;--muted:#5a6072;--muted2:#8891a4;
+  --teal:#2dd4aa;--teal-dim:rgba(45,212,170,0.1);--teal-mid:rgba(45,212,170,0.22);
+  --purple:#a78bfa;--purple-dim:rgba(167,139,250,0.1);
+  --amber:#f6c04a;--amber-dim:rgba(246,192,74,0.1);
+  --coral:#f87171;--coral-dim:rgba(248,113,113,0.1);
+  --pink:#f472b6;--pink-dim:rgba(244,114,182,0.1);
+  --r:10px;--rlg:14px;
+  --mono:'DM Mono',monospace;--display:'Syne',sans-serif;--body:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:14px;line-height:1.6;-webkit-text-size-adjust:100%;}
+
+/* ── LAYOUT ── */
+.app{display:flex;flex-direction:column;min-height:100vh;}
+.sidebar{display:none;}
+.main{flex:1;overflow-y:auto;padding:1.25rem 1rem 80px;}
+
+/* ── BOTTOM NAV (mobile) ── */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom);}
+.bn-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 8px;border:none;background:none;color:var(--muted);font-family:var(--mono);font-size:9px;letter-spacing:.04em;cursor:pointer;transition:color .15s;-webkit-tap-highlight-color:transparent;}
+.bn-btn.active{color:var(--teal);}
+.bn-ic{font-size:18px;line-height:1;}
+
+/* ── TOP BAR (mobile) ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;}
+.logo{font-family:var(--display);font-size:18px;font-weight:600;color:var(--text);letter-spacing:-.01em;}
+.logo em{color:var(--teal);font-style:normal;}
+.streak-pill{background:var(--amber-dim);border:1px solid rgba(246,192,74,.2);border-radius:20px;padding:4px 10px;font-family:var(--mono);font-size:11px;color:var(--amber);display:flex;align-items:center;gap:5px;}
+
+/* ── VIEWS ── */
+.view{display:none;}
+.view.active{display:block;animation:fi .2s ease;}
+@keyframes fi{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── PAGE HEADER ── */
+.ph{margin-bottom:1.25rem;}
+.pt{font-family:var(--display);font-size:20px;font-weight:600;letter-spacing:-.02em;}
+.pd{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* ── METRIC CARDS ── */
+.mrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:1rem;}
+.mc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:.85rem 1rem;}
+.mcl{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.05em;margin-bottom:4px;text-transform:uppercase;}
+.mcv{font-size:24px;font-weight:500;color:var(--text);line-height:1;font-family:var(--display);}
+.mcd{font-family:var(--mono);font-size:10px;margin-top:4px;}
+.up{color:var(--teal);}.dn{color:var(--coral);}.fl{color:var(--muted);}
+
+/* ── CARDS ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rlg);padding:1rem;margin-bottom:.875rem;}
+.ct{font-family:var(--mono);font-size:10px;letter-spacing:.07em;color:var(--muted);margin-bottom:.875rem;text-transform:uppercase;}
+.two{display:grid;grid-template-columns:1fr;gap:.875rem;}
+
+/* ── CHECK-IN ── */
+.qb{margin-bottom:1.1rem;}
+.ql{font-size:13px;color:var(--muted2);margin-bottom:8px;}
+.srow{display:flex;gap:6px;flex-wrap:wrap;}
+.sb{min-width:40px;height:44px;flex:1;max-width:48px;border-radius:var(--r);border:1px solid var(--border2);background:var(--bg3);font-family:var(--mono);font-size:13px;color:var(--muted2);cursor:pointer;transition:all .1s;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;}
+.sb:active{transform:scale(.93);}
+.sb.se{background:var(--teal-dim);border-color:var(--teal);color:var(--teal);}
+.sb.sf{background:var(--purple-dim);border-color:var(--purple);color:var(--purple);}
+.sb.sm{background:var(--coral-dim);border-color:var(--coral);color:var(--coral);}
+.sb.sh{background:var(--pink-dim);border-color:var(--pink);color:var(--pink);}
+.ta{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;font-size:15px;color:var(--text);font-family:var(--body);resize:none;line-height:1.5;}
+.ta:focus{outline:none;border-color:var(--border2);}
+.ta::placeholder{color:var(--muted);}
+.sbtn{background:var(--teal);color:#0c0d10;border:none;border-radius:var(--r);padding:14px;font-size:15px;font-weight:500;cursor:pointer;font-family:var(--display);width:100%;margin-top:.5rem;-webkit-tap-highlight-color:transparent;}
+.sbtn:active{opacity:.8;}
+.done-msg{text-align:center;padding:1.5rem 1rem .5rem;color:var(--teal);font-family:var(--display);font-size:18px;}
+.done-sub{color:var(--muted2);font-size:13px;text-align:center;padding-bottom:1rem;}
+
+/* ── TRENDS ── */
+.leg-row{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;}
+.leg{display:flex;align-items:center;gap:4px;font-family:var(--mono);font-size:10px;color:var(--muted2);}
+.legsq{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+
+/* ── HABITS ── */
+.hh{display:grid;grid-template-columns:110px repeat(7,1fr);gap:3px;margin-bottom:5px;}
+.dlbl{font-family:var(--mono);font-size:9px;color:var(--muted);text-align:center;}
+.hr2{display:grid;grid-template-columns:110px repeat(7,1fr);gap:3px;margin-bottom:3px;align-items:center;}
+.hn{font-size:11px;color:var(--muted2);}
+.hcell{height:30px;border-radius:6px;background:var(--bg3);border:1px solid var(--border);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.hcell:active{opacity:.7;}
+.hcell.done{background:var(--teal-dim);border-color:rgba(45,212,170,.28);}
+.brow{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+.blbl{font-size:11px;color:var(--muted2);width:110px;flex-shrink:0;}
+.btrack{flex:1;height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;}
+.bfill{height:100%;border-radius:3px;transition:width .4s ease;}
+.bpct{font-family:var(--mono);font-size:10px;color:var(--muted);width:28px;text-align:right;}
+
+/* ── INSIGHTS ── */
+.ins{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.ins:last-child{border-bottom:none;}
+.insdot{width:7px;height:7px;border-radius:50%;margin-top:6px;flex-shrink:0;}
+.inst{font-size:13px;color:var(--text);line-height:1.5;}
+.inss{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono);}
+
+/* ── RESUMEN ── */
+.wg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:1rem;}
+.wc{background:var(--bg3);border-radius:var(--r);padding:.7rem .85rem;}
+.wl{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:3px;letter-spacing:.04em;}
+.wv{font-size:18px;font-weight:500;color:var(--text);font-family:var(--display);}
+.ws{font-size:10px;color:var(--muted);font-family:var(--mono);}
+.tags{display:flex;flex-wrap:wrap;gap:6px;}
+.tag{font-size:11px;padding:4px 10px;border-radius:20px;font-family:var(--mono);}
+.tg{background:var(--teal-dim);color:var(--teal);border:1px solid rgba(45,212,170,.18);}
+.ta2{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(246,192,74,.18);}
+.tc{background:var(--coral-dim);color:var(--coral);border:1px solid rgba(248,113,113,.18);}
+.divsoft{border:none;border-top:1px solid var(--border);margin:1rem 0;}
+.empty{font-size:13px;color:var(--muted);padding:.5rem 0;}
+
+/* ── DESKTOP overrides ── */
+@media(min-width:700px){
+  .app{flex-direction:row;}
+  .sidebar{display:flex;flex-direction:column;gap:2px;width:210px;background:var(--bg2);border-right:1px solid var(--border);padding:1.5rem 1rem;position:sticky;top:0;height:100vh;overflow-y:auto;flex-shrink:0;}
+  .bottom-nav{display:none;}
+  .main{padding:2rem 2.5rem;}
+  .mrow{grid-template-columns:repeat(4,minmax(0,1fr));}
+  .two{grid-template-columns:1fr 1fr;}
+  .wg{grid-template-columns:repeat(4,1fr);}
+  .topbar{display:none;}
+  .hh{grid-template-columns:145px repeat(7,1fr);}
+  .hr2{grid-template-columns:145px repeat(7,1fr);}
+  .blbl{width:145px;}
+  .hn{font-size:12px;}
+}
+.logo-sb{font-family:var(--display);font-size:16px;font-weight:600;color:var(--text);margin-bottom:2rem;padding:0 .5rem;letter-spacing:-.01em;}
+.logo-sb em{color:var(--teal);font-style:normal;}
+.nav-section{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.08em;padding:.5rem .5rem .2rem;margin-top:.5rem;}
+.nav-btn{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--r);cursor:pointer;color:var(--muted2);font-size:13px;transition:all .15s;border:none;background:none;width:100%;text-align:left;font-family:var(--body);}
+.nav-btn:hover{background:var(--bg3);color:var(--text);}
+.nav-btn.active{background:var(--teal-dim);color:var(--teal);border:1px solid rgba(45,212,170,.13);}
+.nav-ic{font-size:12px;opacity:.6;}
+.sb-bottom{margin-top:auto;padding-top:1rem;}
+.streak-box{background:var(--amber-dim);border:1px solid rgba(246,192,74,.15);border-radius:var(--r);padding:.75rem;font-family:var(--mono);}
+.streak-n{font-size:28px;font-weight:500;color:var(--amber);line-height:1;display:block;}
+.streak-l{font-size:10px;color:var(--muted2);margin-top:2px;letter-spacing:.04em;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<nav class="sidebar">
+  <div class="logo-sb">Alexis<em>.</em></div>
+  <div class="nav-section">Vistas</div>
+  <button class="nav-btn active" onclick="go('checkin',this)"><span class="nav-ic">○</span> Check-in</button>
+  <button class="nav-btn" onclick="go('tendencias',this)"><span class="nav-ic">◌</span> Tendencias</button>
+  <button class="nav-btn" onclick="go('habitos',this)"><span class="nav-ic">□</span> Hábitos</button>
+  <button class="nav-btn" onclick="go('resumen',this)"><span class="nav-ic">◈</span> Resumen</button>
+  <div class="nav-section" style="margin-top:1rem;">Datos</div>
+  <button class="nav-btn" onclick="exportData()"><span class="nav-ic">↓</span> Exportar JSON</button>
+  <button class="nav-btn" onclick="if(confirm('¿Borrar todos los datos?'))clearData()"><span class="nav-ic">×</span> Resetear</button>
+  <div class="sb-bottom">
+    <div class="streak-box">
+      <span class="streak-n" id="sn-desk">0</span>
+      <span class="streak-l">DÍAS SEGUIDOS</span>
+    </div>
+  </div>
+</nav>
+
+<nav class="bottom-nav">
+  <button class="bn-btn active" onclick="go('checkin',this)"><span class="bn-ic">○</span>Check-in</button>
+  <button class="bn-btn" onclick="go('tendencias',this)"><span class="bn-ic">◌</span>Tendencias</button>
+  <button class="bn-btn" onclick="go('habitos',this)"><span class="bn-ic">□</span>Hábitos</button>
+  <button class="bn-btn" onclick="go('resumen',this)"><span class="bn-ic">◈</span>Resumen</button>
+</nav>
+
+<main class="main">
+  <div class="topbar">
+    <div class="logo">Alexis<em>.</em></div>
+    <div class="streak-pill"><span id="sn">0</span> días</div>
+  </div>
+
+  <!-- CHECK-IN -->
+  <div class="view active" id="v-checkin">
+    <div class="ph">
+      <div><div class="pt">Buenos días</div><div class="pd" id="tlabel"></div></div>
+    </div>
+    <div id="cf">
+      <div class="card" style="max-width:560px;">
+        <div class="ct">Check-in matutino</div>
+        <div class="qb">
+          <div class="ql">¿Cómo está tu energía ahora mismo? (1–10)</div>
+          <div class="srow" id="sc-energy"></div>
+        </div>
+        <div class="qb">
+          <div class="ql">¿Qué capacidad de foco tienes hoy? (1–10)</div>
+          <div class="srow" id="sc-focus"></div>
+        </div>
+        <div class="qb">
+          <div class="ql">¿Cómo está tu estado mental? (1–10)</div>
+          <div class="srow" id="sc-mood"></div>
+        </div>
+        <div class="qb">
+          <div class="ql">¿Cómo de feliz te sientes hoy? (1–10)</div>
+          <div class="srow" id="sc-happy"></div>
+        </div>
+        <div class="qb">
+          <div class="ql">¿Cuál es tu intención principal de hoy?</div>
+          <textarea class="ta" id="intention" rows="2" placeholder="Ej: Cerrar propuesta ING antes de las 14h"></textarea>
+        </div>
+        <div class="qb">
+          <div class="ql">¿Qué podrías eliminar o delegar hoy?</div>
+          <textarea class="ta" id="eliminate" rows="2" placeholder="Ej: Reunión de seguimiento innecesaria"></textarea>
+        </div>
+        <button class="sbtn" onclick="submitCheckin()">Registrar →</button>
+      </div>
+    </div>
+    <div id="cd" style="display:none;">
+      <div class="card" style="max-width:560px;">
+        <div class="done-msg">Check-in registrado</div>
+        <div class="done-sub" id="dsub"></div>
+      </div>
+      <div class="mrow">
+        <div class="mc"><div class="mcl">Energía</div><div class="mcv" id="te">—</div></div>
+        <div class="mc"><div class="mcl">Foco</div><div class="mcv" id="tf">—</div></div>
+        <div class="mc"><div class="mcl">Estado mental</div><div class="mcv" id="tm">—</div></div>
+        <div class="mc"><div class="mcl">Felicidad</div><div class="mcv" id="th">—</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TENDENCIAS -->
+  <div class="view" id="v-tendencias">
+    <div class="ph">
+      <div class="pt">Tendencias</div>
+      <div class="pd" id="trange"></div>
+    </div>
+    <div class="mrow">
+      <div class="mc"><div class="mcl">Energía media</div><div class="mcv" id="ae">—</div><div class="mcd fl" id="aed"></div></div>
+      <div class="mc"><div class="mcl">Foco medio</div><div class="mcv" id="af">—</div><div class="mcd fl" id="afd"></div></div>
+      <div class="mc"><div class="mcl">Estado mental</div><div class="mcv" id="am">—</div><div class="mcd fl" id="amd"></div></div>
+      <div class="mc"><div class="mcl">Felicidad media</div><div class="mcv" id="ah">—</div><div class="mcd fl" id="ahd"></div></div>
+    </div>
+    <div class="card">
+      <div class="ct">Evolución diaria</div>
+      <div class="leg-row">
+        <span class="leg"><span class="legsq" style="background:#2dd4aa;"></span>Energía</span>
+        <span class="leg"><span class="legsq" style="background:#a78bfa;border:1px dashed #a78bfa;"></span>Foco</span>
+        <span class="leg"><span class="legsq" style="background:#f87171;border:1px dotted #f87171;"></span>Estado mental</span>
+        <span class="leg"><span class="legsq" style="background:#f472b6;border:2px dotted #f472b6;"></span>Felicidad</span>
+      </div>
+      <div style="position:relative;width:100%;height:220px;">
+        <canvas id="tChart" role="img" aria-label="Gráfico de tendencias diarias de energía, foco, estado mental y felicidad">Sin datos.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct">Patrones detectados</div>
+      <div id="ilist"><div class="empty">Necesitas al menos 7 días de datos.</div></div>
+    </div>
+  </div>
+
+  <!-- HÁBITOS -->
+  <div class="view" id="v-habitos">
+    <div class="ph">
+      <div class="pt">Hábitos</div>
+      <div class="pd">Esta semana</div>
+    </div>
+    <div class="card">
+      <div class="ct">Seguimiento semanal</div>
+      <div class="hh">
+        <div></div>
+        <div class="dlbl">L</div><div class="dlbl">M</div><div class="dlbl">X</div>
+        <div class="dlbl">J</div><div class="dlbl">V</div><div class="dlbl">S</div><div class="dlbl">D</div>
+      </div>
+      <div id="hrows"></div>
+      <hr class="divsoft">
+      <div class="ct" style="margin-top:.5rem;">Tasa de cumplimiento</div>
+      <div id="hbars"></div>
+    </div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="view" id="v-resumen">
+    <div class="ph">
+      <div class="pt">Resumen mensual</div>
+      <div class="pd" id="rperiod"></div>
+    </div>
+    <div class="wg" id="wcards"></div>
+    <div class="two">
+      <div class="card"><div class="ct">Mejor semana</div><div id="bwi" class="empty">—</div></div>
+      <div class="card"><div class="ct">Día más bajo</div><div id="hdi" class="empty">—</div></div>
+    </div>
+    <div class="card">
+      <div class="ct">Intenciones frecuentes</div>
+      <div class="tags" id="itags"><div class="empty">Sin datos.</div></div>
+    </div>
+    <div class="card">
+      <div class="ct">Correlaciones — felicidad con otras métricas</div>
+      <div id="correls" class="empty">Necesitas al menos 10 días.</div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+const SK='axprod_v3', HK='axhab_v3';
+const HABITS=['Ejercicio','Sin redes antes 9h','Lectura 20min','Sin alcohol'];
+const sel={energy:null,focus:null,mood:null,happy:null};
+let tCI=null;
+
+function loadD(){try{return JSON.parse(localStorage.getItem(SK))||[];}catch(e){return[];}}
+function saveD(d){localStorage.setItem(SK,JSON.stringify(d));}
+function loadH(){
+  try{const h=JSON.parse(localStorage.getItem(HK));if(h)return h;}catch(e){}
+  const o={};HABITS.forEach(n=>{o[n]=[0,0,0,0,0,0,0];});return o;
+}
+function saveH(h){localStorage.setItem(HK,JSON.stringify(h));}
+function tkey(){const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;}
+function p2(n){return String(n).padStart(2,'0');}
+function avg(a){return a.length?a.reduce((s,v)=>s+v,0)/a.length:0;}
+function pearson(x,y){
+  const n=x.length;if(n<2)return 0;
+  const mx=avg(x),my=avg(y);
+  let num=0,dx=0,dy=0;
+  for(let i=0;i<n;i++){num+=(x[i]-mx)*(y[i]-my);dx+=(x[i]-mx)**2;dy+=(y[i]-my)**2;}
+  return (dx*dy)===0?0:num/Math.sqrt(dx*dy);
+}
+
+function go(id,btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn,.bn-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('v-'+id).classList.add('active');
+  if(btn){
+    btn.classList.add('active');
+    const isMobile=btn.classList.contains('bn-btn');
+    const views=['checkin','tendencias','habitos','resumen'];
+    const idx=views.indexOf(id);
+    const allBtns=document.querySelectorAll(isMobile?'.nav-btn':'.bn-btn');
+    if(allBtns[idx])allBtns[idx].classList.add('active');
+  }
+  if(id==='tendencias')renderT();
+  if(id==='habitos')renderH();
+  if(id==='resumen')renderR();
+}
+
+function init(){
+  const now=new Date();
+  document.getElementById('tlabel').textContent=now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+  buildScales();
+  updateStreak();
+  const e=loadD().find(e=>e.date===tkey());
+  if(e)showDone(e);
+}
+
+function updateStreak(){
+  const data=loadD();let s=0;const now=new Date();
+  for(let i=0;i<365;i++){
+    const d=new Date(now);d.setDate(d.getDate()-i);
+    const k=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+    if(data.find(e=>e.date===k))s++;
+    else if(i>0)break;
+  }
+  document.getElementById('sn').textContent=s;
+  const desk=document.getElementById('sn-desk');
+  if(desk)desk.textContent=s;
+}
+
+function buildScales(){
+  const map={energy:'se',focus:'sf',mood:'sm',happy:'sh'};
+  Object.entries(map).forEach(([k,cls])=>{
+    const c=document.getElementById('sc-'+k);
+    c.innerHTML='';
+    for(let i=1;i<=10;i++){
+      const b=document.createElement('button');
+      b.className='sb'+(sel[k]===i?' '+cls:'');
+      b.textContent=i;
+      b.onclick=()=>{sel[k]=i;buildScales();};
+      c.appendChild(b);
+    }
+  });
+}
+
+function submitCheckin(){
+  if(!sel.energy||!sel.focus||!sel.mood||!sel.happy){
+    alert('Rellena las cuatro escalas antes de continuar.');return;
+  }
+  const entry={
+    date:tkey(),energy:sel.energy,focus:sel.focus,mood:sel.mood,happy:sel.happy,
+    intention:document.getElementById('intention').value.trim(),
+    eliminate:document.getElementById('eliminate').value.trim(),
+    ts:Date.now()
+  };
+  const data=loadD().filter(e=>e.date!==tkey());
+  data.push(entry);saveD(data);
+  updateStreak();showDone(entry);
+}
+
+function showDone(e){
+  document.getElementById('cf').style.display='none';
+  document.getElementById('cd').style.display='block';
+  document.getElementById('te').textContent=e.energy;
+  document.getElementById('tf').textContent=e.focus;
+  document.getElementById('tm').textContent=e.mood;
+  document.getElementById('th').textContent=e.happy;
+  document.getElementById('dsub').textContent=e.intention?'Intención: '+e.intention:'Sin intención registrada.';
+}
+
+function renderT(){
+  const data=loadD().slice(-30);
+  document.getElementById('trange').textContent=data.length?`Últimos ${data.length} días`:'Sin datos';
+  const keys=['energy','focus','mood','happy'];
+  const aids=['ae','af','am','ah'];
+  const dids=['aed','afd','amd','ahd'];
+  if(!data.length){aids.forEach(id=>document.getElementById(id).textContent='—');return;}
+  const half=Math.max(1,Math.floor(data.length/2));
+  const prev=data.slice(0,half),rec=data.slice(half);
+  keys.forEach((k,i)=>{
+    const a=avg(data.map(e=>e[k]));
+    const pa=prev.length?avg(prev.map(e=>e[k])):null;
+    document.getElementById(aids[i]).textContent=a.toFixed(1);
+    if(pa!==null){
+      const d=a-pa,el=document.getElementById(dids[i]);
+      el.textContent=(d>=0?'+':'')+d.toFixed(1)+' vs semana ant.';
+      el.className='mcd '+(d>0.1?'up':d<-0.1?'dn':'fl');
+    }
+  });
+  const labels=data.map(e=>{const[y,m,d]=e.date.split('-');return d+'/'+m;});
+  const colors=['#2dd4aa','#a78bfa','#f87171','#f472b6'];
+  const dashes=[[],[5,4],[2,3],[8,3]];
+  const fills=['rgba(45,212,170,0.06)','rgba(167,139,250,0.04)','rgba(248,113,113,0.04)','rgba(244,114,182,0.05)'];
+  const datasets=keys.map((k,i)=>({
+    label:k,data:data.map(e=>e[k]),borderColor:colors[i],
+    backgroundColor:fills[i],borderDash:dashes[i],
+    tension:.4,pointRadius:data.length<8?4:2,borderWidth:1.8,fill:i===0
+  }));
+  if(tCI)tCI.destroy();
+  tCI=new Chart(document.getElementById('tChart'),{
+    type:'line',data:{labels,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{
+        backgroundColor:'#1a1d24',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,
+        titleColor:'#dde1ea',bodyColor:'#8891a4',
+        titleFont:{family:'DM Mono',size:11},bodyFont:{family:'DM Mono',size:11}
+      }},
+      scales:{
+        y:{min:0,max:10,ticks:{stepSize:2,color:'#5a6072',font:{family:'DM Mono',size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+        x:{ticks:{color:'#5a6072',font:{family:'DM Mono',size:10},maxRotation:45,autoSkip:true,maxTicksLimit:10},grid:{display:false}}
+      }
+    }
+  });
+  renderInsights(data);
+}
+
+function renderInsights(data){
+  const el=document.getElementById('ilist');
+  if(data.length<7){el.innerHTML='<div class="empty">Necesitas al menos 7 días de datos.</div>';return;}
+  const ins=[];
+  // Day of week with lowest energy
+  const byDow={};
+  data.forEach(e=>{const d=new Date(e.date).getDay();if(!byDow[d])byDow[d]=[];byDow[d].push(e.energy);});
+  const names=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  let bestD=null,bestA=0,worstD=null,worstA=10;
+  Object.entries(byDow).forEach(([d,v])=>{
+    if(v.length<2)return;
+    const a=avg(v);
+    if(a>bestA){bestA=a;bestD=d;}
+    if(a<worstA){worstA=a;worstD=d;}
+  });
+  if(bestD!==null&&worstD!==null&&bestD!==worstD){
+    ins.push({c:'#2dd4aa',t:`Los ${names[bestD]} tienes más energía (${bestA.toFixed(1)}) — los ${names[worstD]} menos (${worstA.toFixed(1)})`,s:'Diferencia de '+(bestA-worstA).toFixed(1)+' puntos entre días'});
+  }
+  // Happy vs focus
+  if(data.length>=10){
+    const r=pearson(data.map(e=>e.happy),data.map(e=>e.focus));
+    ins.push({
+      c:'#f472b6',
+      t:Math.abs(r)>0.35?(r>0?'Felicidad y foco van juntos en tu caso':'Cuando más feliz estás, tu foco tiende a bajar'):'Felicidad y foco son independientes en tu caso',
+      s:`Pearson r=${r.toFixed(2)}`
+    });
+  }
+  // Trend last 7 vs prev 7
+  if(data.length>=14){
+    const l7=avg(data.slice(-7).map(e=>e.energy));
+    const p7=avg(data.slice(-14,-7).map(e=>e.energy));
+    const d=l7-p7;
+    if(Math.abs(d)>0.3)ins.push({c:d>0?'#2dd4aa':'#f87171',t:`Tu energía ${d>0?'ha subido':'ha bajado'} ${Math.abs(d).toFixed(1)} pts esta semana`,s:`${p7.toFixed(1)} → ${l7.toFixed(1)}`});
+  }
+  // Happy trend
+  if(data.length>=7){
+    const lh=avg(data.slice(-7).map(e=>e.happy));
+    const ph=data.length>=14?avg(data.slice(-14,-7).map(e=>e.happy)):null;
+    if(ph!==null){
+      const d=lh-ph;
+      if(Math.abs(d)>0.3)ins.push({c:d>0?'#f472b6':'#f87171',t:`Tu felicidad ${d>0?'ha mejorado':'ha bajado'} ${Math.abs(d).toFixed(1)} pts esta semana`,s:`${ph.toFixed(1)} → ${lh.toFixed(1)}`});
+    }
+  }
+  if(!ins.length){el.innerHTML='<div class="empty">Sigue registrando — los patrones emergen con más datos.</div>';return;}
+  el.innerHTML=ins.map(i=>`
+    <div class="ins">
+      <div class="insdot" style="background:${i.c};"></div>
+      <div><div class="inst">${i.t}</div>${i.s?`<div class="inss">${i.s}</div>`:''}</div>
+    </div>`).join('');
+}
+
+function renderH(){
+  const habits=loadH();
+  const bColors=['#2dd4aa','#a78bfa','#f6c04a','#5eead4'];
+  const re=document.getElementById('hrows');
+  const rb=document.getElementById('hbars');
+  re.innerHTML='';rb.innerHTML='';
+  Object.entries(habits).forEach(([name,days],hi)=>{
+    const row=document.createElement('div');row.className='hr2';
+    const nd=document.createElement('div');nd.className='hn';nd.textContent=name;row.appendChild(nd);
+    days.forEach((v,di)=>{
+      const cell=document.createElement('div');
+      cell.className='hcell'+(v?' done':'');
+      cell.title=v?'Hecho':'Pendiente';
+      cell.onclick=()=>{const h=loadH();h[name][di]=h[name][di]?0:1;saveH(h);renderH();};
+      row.appendChild(cell);
+    });
+    re.appendChild(row);
+    const done=days.filter(Boolean).length;
+    const pct=Math.round(done/7*100);
+    rb.innerHTML+=`<div class="brow"><div class="blbl">${name}</div><div class="btrack"><div class="bfill" style="width:${pct}%;background:${bColors[hi%bColors.length]};"></div></div><div class="bpct">${pct}%</div></div>`;
+  });
+}
+
+function renderR(){
+  const data=loadD();
+  const now=new Date();
+  document.getElementById('rperiod').textContent=now.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  if(data.length<4){
+    document.getElementById('wcards').innerHTML='<div class="empty" style="grid-column:1/-1;">Necesitas más datos.</div>';
+    return;
+  }
+  const weeks=[];for(let i=0;i<data.length;i+=7)weeks.push(data.slice(i,i+7));
+  document.getElementById('wcards').innerHTML=weeks.slice(-4).map((w,i)=>`
+    <div class="wc">
+      <div class="wl">Semana ${i+1}</div>
+      <div class="wv">${avg(w.map(e=>e.energy)).toFixed(1)}</div>
+      <div class="ws">e · foco ${avg(w.map(e=>e.focus)).toFixed(1)} · feliz ${avg(w.map(e=>e.happy)).toFixed(1)}</div>
+    </div>`).join('');
+  const bw=weeks.reduce((b,w)=>avg(w.map(e=>e.energy))>avg(b.map(e=>e.energy))?w:b,weeks[0]);
+  const bwi=weeks.indexOf(bw)+1;
+  document.getElementById('bwi').textContent=`Semana ${bwi} — energía ${avg(bw.map(e=>e.energy)).toFixed(1)}, foco ${avg(bw.map(e=>e.focus)).toFixed(1)}, felicidad ${avg(bw.map(e=>e.happy)).toFixed(1)}`;
+  const hard=[...data].sort((a,b)=>(a.energy+a.focus+a.happy)-(b.energy+b.focus+b.happy))[0];
+  if(hard){
+    const d=new Date(hard.date);
+    document.getElementById('hdi').textContent=`${d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})} — energía ${hard.energy}, foco ${hard.focus}, felicidad ${hard.happy}`;
+  }
+  const words=data.flatMap(e=>(e.intention||'').toLowerCase().split(/\s+/)).filter(w=>w.length>4);
+  const freq={};words.forEach(w=>freq[w]=(freq[w]||0)+1);
+  const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const tagcls=['tg','tg','ta2','tg','tc','tg','ta2','tg','tg','ta2'];
+  document.getElementById('itags').innerHTML=top.length
+    ?top.map(([w,c],i)=>`<span class="tag ${tagcls[i]}">${w} ×${c}</span>`).join('')
+    :'<div class="empty">Sin intenciones registradas todavía.</div>';
+  if(data.length>=10){
+    const rhe=pearson(data.map(e=>e.happy),data.map(e=>e.energy));
+    const rhf=pearson(data.map(e=>e.happy),data.map(e=>e.focus));
+    const rhm=pearson(data.map(e=>e.happy),data.map(e=>e.mood));
+    const cc=v=>v>0.3?'var(--teal)':v<-0.3?'var(--coral)':'var(--muted2)';
+    document.getElementById('correls').innerHTML=`
+      <div style="margin-bottom:5px;">Felicidad → Energía: <span style="color:${cc(rhe)};font-family:var(--mono);">${rhe.toFixed(2)}</span></div>
+      <div style="margin-bottom:5px;">Felicidad → Foco: <span style="color:${cc(rhf)};font-family:var(--mono);">${rhf.toFixed(2)}</span></div>
+      <div style="margin-bottom:10px;">Felicidad → Estado mental: <span style="color:${cc(rhm)};font-family:var(--mono);">${rhm.toFixed(2)}</span></div>
+      <div style="font-size:11px;color:var(--muted);font-family:var(--mono);">Pearson. Rango −1 a +1. |r|&gt;0.35 = patrón relevante.</div>`;
+  }
+}
+
+function exportData(){
+  const blob=new Blob([JSON.stringify({entries:loadD(),habits:loadH()},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='alexis_dashboard.json';a.click();
+}
+function clearData(){localStorage.removeItem(SK);localStorage.removeItem(HK);location.reload();}
+
+init();
+</script>
+</body>
+</html>
